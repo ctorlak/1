@@ -1,1 +1,2406 @@
-deneme
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Super Mario — HTML5 Platform Oyunu</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    :root {
+      --bg-dark: #111827;
+      --panel-bg: #1e293b;
+      --border: #334155;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --gold: #facc15;
+      --green: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.3);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #fff;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 52px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+    }
+
+    .stat-val.gold { color: var(--gold); }
+    .stat-val.lives { color: #f87171; }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+
+    .icon-btn:hover {
+      background: #334155;
+      border-color: #475569;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.active {
+      background: #1d4ed8;
+      border-color: #3b82f6;
+    }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #5c94fc;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      z-index: 10;
+      transition: opacity 0.2s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay-card {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #475569;
+      border-radius: 16px;
+      padding: 22px 26px;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .title-logo {
+      font-size: clamp(24px, 5vw, 34px);
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #facc15;
+      text-shadow: 0 3px 0 #b91c1c, 0 6px 14px rgba(0,0,0,0.6);
+      margin-bottom: 6px;
+    }
+
+    .overlay-sub {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .level-picker {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .level-chip {
+      background: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .level-chip:hover {
+      border-color: #facc15;
+      color: #fff;
+    }
+
+    .level-chip.selected {
+      background: #facc15;
+      color: #0f172a;
+      border-color: #facc15;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .primary-btn {
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 24px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #991b1b, 0 8px 18px rgba(239, 68, 68, 0.35);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .primary-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #991b1b;
+    }
+
+    .secondary-btn {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .secondary-btn:hover {
+      background: #475569;
+    }
+
+    .controls-hint {
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 14px;
+    }
+
+    .kbd {
+      display: inline-block;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-family: monospace;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+
+    .score-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0 18px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .score-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .score-box small {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .score-box strong {
+      font-size: 17px;
+      color: #facc15;
+      font-weight: 800;
+    }
+
+    .touch-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .pad-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .touch-btn {
+      min-width: 56px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid #475569;
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14px;
+      box-shadow: 0 3px 0 #0f172a;
+      touch-action: none;
+      transition: transform 0.08s, background 0.1s;
+    }
+
+    .touch-btn:active,
+    .touch-btn.pressed {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0f172a;
+      background: #475569;
+    }
+
+    .touch-btn.jump {
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      border-color: #4ade80;
+      min-width: 82px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .touch-btn.fire {
+      background: linear-gradient(180deg, #f97316 0%, #ea580c 100%);
+      border-color: #fb923c;
+      min-width: 72px;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .footer-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+
+    .power-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11.5px;
+      color: #e2e8f0;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 8px; }
+      .top-bar { padding: 8px 10px; }
+      .brand span { display: none; }
+      .hud-stats { gap: 10px; }
+      .stat-val { font-size: 13px; }
+      .touch-btn { min-width: 48px; height: 44px; padding: 0 10px; }
+      .touch-btn.jump { min-width: 72px; }
+      .touch-btn.fire { min-width: 62px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-badge">M</div>
+        <div>
+          <h1>SUPER MARIO</h1>
+          <span>Klasik 2D Platform Macerası</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill">
+          <span class="stat-label">Skor</span>
+          <span class="stat-val" id="hudScore">000000</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Altın</span>
+          <span class="stat-val gold" id="hudCoins">00</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Dünya</span>
+          <span class="stat-val" id="hudWorld">1-1</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Süre</span>
+          <span class="stat-val" id="hudTime">300</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Can</span>
+          <span class="stat-val lives" id="hudLives">♥♥♥</span>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="icon-btn" id="btnSound" title="Sesi Aç/Kapat">🔊 Ses</button>
+        <button type="button" class="icon-btn" id="btnMusic" title="Müziği Aç/Kapat">🎵 Müzik</button>
+        <button type="button" class="icon-btn" id="btnPause" title="Duraklat (P)">⏸</button>
+        <button type="button" class="icon-btn" id="btnRestart" title="Yeniden Başlat (R)">↻</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas" width="800" height="450"></canvas>
+
+      <!-- Başlangıç Menüsü -->
+      <div class="overlay" id="startOverlay">
+        <div class="overlay-card">
+          <div class="title-logo">SUPER MARIO</div>
+          <p class="overlay-sub">
+            Altınları topla, <strong>?</strong> bloklarından mantar ve ateş çiçeği kazan, düşmanların üstüne zıpla ve bayrağa ulaş!
+          </p>
+          <div class="level-picker" id="levelPicker">
+            <button type="button" class="level-chip selected" data-level="0">1-1 Yeşil Vadi</button>
+            <button type="button" class="level-chip" data-level="1">1-2 Yeraltı</button>
+            <button type="button" class="level-chip" data-level="2">1-3 Gökyüzü Kalesi</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="primary-btn" id="btnStartGame">OYUNA BAŞLA</button>
+          </div>
+          <div class="controls-hint">
+            <span><span class="kbd">←</span> <span class="kbd">→</span> / <span class="kbd">A</span> <span class="kbd">D</span> Yürü</span>
+            <span><span class="kbd">Space</span> / <span class="kbd">↑</span> / <span class="kbd">W</span> Zıpla</span>
+            <span><span class="kbd">Shift</span> / <span class="kbd">X</span> Koş &amp; Ateş</span>
+            <span><span class="kbd">P</span> Duraklat</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Duraklat Menüsü -->
+      <div class="overlay hidden" id="pauseOverlay">
+        <div class="overlay-card">
+          <div class="title-logo" style="font-size:26px;">DURAKLATILDI</div>
+          <p class="overlay-sub">Kısa bir mola! Hazır olduğunda maceraya devam edebilirsin.</p>
+          <div class="btn-row">
+            <button type="button" class="primary-btn" id="btnResume">DEVAM ET</button>
+            <button type="button" class="secondary-btn" id="btnPauseRestart">Bölümü Sıfırla</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bölüm Tamamlandı -->
+      <div class="overlay hidden" id="clearOverlay">
+        <div class="overlay-card">
+          <div class="title-logo" style="font-size:26px; color:#4ade80;" id="clearTitle">BÖLÜM TAMAMLANDI!</div>
+          <p class="overlay-sub" id="clearSub">Harika iş çıkardın! Kalan süre bonusu skoruna eklendi.</p>
+          <div class="score-summary">
+            <div class="score-box">
+              <small>Skor</small>
+              <strong id="clearScore">0</strong>
+            </div>
+            <div class="score-box">
+              <small>Altın</small>
+              <strong id="clearCoins">0</strong>
+            </div>
+            <div class="score-box">
+              <small>Rekor</small>
+              <strong id="clearHigh">0</strong>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="primary-btn" id="btnNextLevel">SONRAKİ BÖLÜM</button>
+            <button type="button" class="secondary-btn" id="btnClearMenu">Ana Menü</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Oyun Bitti -->
+      <div class="overlay hidden" id="gameOverOverlay">
+        <div class="overlay-card">
+          <div class="title-logo" style="font-size:28px; color:#f87171;">OYUN BİTTİ</div>
+          <p class="overlay-sub" id="gameOverSub">Tüm canların tükendi. Tekrar deneyip rekorunu kırabilirsin!</p>
+          <div class="score-summary">
+            <div class="score-box">
+              <small>Skor</small>
+              <strong id="overScore">0</strong>
+            </div>
+            <div class="score-box">
+              <small>Altın</small>
+              <strong id="overCoins">0</strong>
+            </div>
+            <div class="score-box">
+              <small>Rekor</small>
+              <strong id="overHigh">0</strong>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="primary-btn" id="btnRetry">TEKRAR OYNA</button>
+            <button type="button" class="secondary-btn" id="btnOverMenu">Ana Menü</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Dokunmatik ve Ekran Üstü Kontroller -->
+    <section class="touch-controls" aria-label="Oyun Kontrolleri">
+      <div class="pad-group">
+        <button type="button" class="touch-btn" id="touchLeft" aria-label="Sola Git">◀</button>
+        <button type="button" class="touch-btn" id="touchRight" aria-label="Sağa Git">▶</button>
+      </div>
+      <div class="pad-group">
+        <button type="button" class="touch-btn fire" id="touchFire" aria-label="Koş veya Ateş Et">ATEŞ</button>
+        <button type="button" class="touch-btn jump" id="touchJump" aria-label="Zıpla">ZIPLA</button>
+      </div>
+    </section>
+
+    <footer class="footer-info">
+      <div class="power-badge" id="powerBadge">🍄 Durum: Küçük Mario</div>
+      <div>En Yüksek Skor: <strong id="footerHigh" style="color:#facc15;">0</strong></div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. SABİTLER & CANVAS AYARLARI
+      // ============================================================
+      const LOGICAL_W = 800;
+      const LOGICAL_H = 450;
+      const TILE = 32;
+      const GRAVITY = 1750;
+      const MAX_FALL = 780;
+
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+
+      // DOM Elementleri
+      const hudScore = document.getElementById('hudScore');
+      const hudCoins = document.getElementById('hudCoins');
+      const hudWorld = document.getElementById('hudWorld');
+      const hudTime = document.getElementById('hudTime');
+      const hudLives = document.getElementById('hudLives');
+      const powerBadge = document.getElementById('powerBadge');
+      const footerHigh = document.getElementById('footerHigh');
+
+      const startOverlay = document.getElementById('startOverlay');
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const clearOverlay = document.getElementById('clearOverlay');
+      const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+      const clearTitle = document.getElementById('clearTitle');
+      const clearSub = document.getElementById('clearSub');
+      const clearScore = document.getElementById('clearScore');
+      const clearCoins = document.getElementById('clearCoins');
+      const clearHigh = document.getElementById('clearHigh');
+      const btnNextLevel = document.getElementById('btnNextLevel');
+
+      const overScore = document.getElementById('overScore');
+      const overCoins = document.getElementById('overCoins');
+      const overHigh = document.getElementById('overHigh');
+
+      const btnSound = document.getElementById('btnSound');
+      const btnMusic = document.getElementById('btnMusic');
+      const btnPause = document.getElementById('btnPause');
+      const btnRestart = document.getElementById('btnRestart');
+
+      // ============================================================
+      // 2. WEB AUDIO API RETRO SES MOTORU (HARİCİ DOSYASIZ)
+      // ============================================================
+      const AudioEngine = {
+        ctx: null,
+        sfxEnabled: true,
+        musicEnabled: true,
+        musicTimer: null,
+        noteIdx: 0,
+
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+              this.ctx = new AC();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+
+        playTone(freq, duration, type = 'square', volume = 0.09, slideTo = null, delay = 0) {
+          if (!this.sfxEnabled) return;
+          this.init();
+          if (!this.ctx) return;
+
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+          }
+
+          gain.gain.setValueAtTime(volume, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.01);
+        },
+
+        jump(big) {
+          this.playTone(big ? 240 : 320, 0.16, 'square', 0.08, big ? 580 : 720);
+        },
+        coin() {
+          this.playTone(988, 0.07, 'square', 0.08, null, 0);
+          this.playTone(1319, 0.22, 'square', 0.08, null, 0.07);
+        },
+        stomp() {
+          this.playTone(320, 0.09, 'triangle', 0.14, 90);
+        },
+        brickBreak() {
+          this.playTone(160, 0.08, 'sawtooth', 0.1, 55, 0);
+          this.playTone(120, 0.1, 'square', 0.08, 40, 0.04);
+        },
+        bump() {
+          this.playTone(140, 0.08, 'triangle', 0.12, 70);
+        },
+        powerupSpawn() {
+          const notes = [330, 392, 494, 587, 659];
+          notes.forEach((n, i) => this.playTone(n, 0.06, 'square', 0.06, null, i * 0.045));
+        },
+        powerupCollect() {
+          const notes = [523, 659, 784, 1046, 784, 1046];
+          notes.forEach((n, i) => this.playTone(n, 0.07, 'square', 0.08, null, i * 0.055));
+        },
+        fireball() {
+          this.playTone(640, 0.08, 'sawtooth', 0.07, 180);
+        },
+        hurt() {
+          this.playTone(420, 0.12, 'sawtooth', 0.1, 140, 0);
+          this.playTone(260, 0.18, 'sawtooth', 0.1, 90, 0.1);
+        },
+        die() {
+          const notes = [494, 440, 392, 349, 330, 262];
+          notes.forEach((n, i) => this.playTone(n, 0.12, 'square', 0.09, n * 0.85, i * 0.11));
+        },
+        win() {
+          const notes = [523, 659, 784, 1046, 784, 1046, 1319];
+          const times = [0, 0.11, 0.22, 0.33, 0.48, 0.60, 0.74];
+          notes.forEach((n, i) => this.playTone(n, i === 6 ? 0.45 : 0.11, 'square', 0.09, null, times[i]));
+        },
+
+        startMusic() {
+          this.stopMusic();
+          if (!this.musicEnabled) return;
+          this.init();
+          // Klasik neşeli 8-bit platform melodisi
+          const melody = [
+            659, 659, 0, 659, 0, 523, 659, 0,
+            784, 0, 0, 0, 392, 0, 0, 0,
+            523, 0, 0, 392, 0, 0, 330, 0,
+            0, 440, 0, 494, 0, 466, 440, 0,
+            392, 659, 784, 880, 0, 698, 784, 0,
+            659, 0, 523, 587, 494, 0, 0, 0
+          ];
+          const bass = [
+            262, 0, 196, 0, 262, 0, 196, 0,
+            196, 0, 147, 0, 196, 0, 147, 0,
+            131, 0, 196, 0, 165, 0, 196, 0,
+            220, 0, 247, 0, 220, 0, 196, 0,
+            196, 0, 262, 0, 175, 0, 196, 0,
+            165, 0, 131, 0, 196, 0, 147, 0
+          ];
+
+          this.noteIdx = 0;
+          this.musicTimer = setInterval(() => {
+            if (!this.musicEnabled || !this.ctx || gameState.mode !== 'playing') return;
+            const m = melody[this.noteIdx % melody.length];
+            const b = bass[this.noteIdx % bass.length];
+            if (m > 0) this.playMusicNote(m, 0.13, 'square', 0.032);
+            if (b > 0) this.playMusicNote(b, 0.14, 'triangle', 0.045);
+            this.noteIdx++;
+          }, 155);
+        },
+
+        playMusicNote(freq, dur, type, vol) {
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.01);
+        },
+
+        stopMusic() {
+          if (this.musicTimer) {
+            clearInterval(this.musicTimer);
+            this.musicTimer = null;
+          }
+        }
+      };
+
+      // ============================================================
+      // 3. BÖLÜM TASARIMLARI (3 FARKLI DÜNYA)
+      // ============================================================
+      // Harita Kodları:
+      // '.' boş, '#' zemin, 'B' tuğla, '?' altınlı soru bloğu,
+      // 'M' mantar/çiçekli soru bloğu, 'S' sert taş blok,
+      // 'C' havada altın, '[' ']' boru üst sol/sağ, '(' ')' boru gövde sol/sağ,
+      // 'G' Goomba, 'K' Koopa, 'P' Piranha (boru üstü), 'F' Bayrak direği
+      const LEVELS = [
+        {
+          id: '1-1',
+          name: 'Yeşil Vadi',
+          theme: 'overworld',
+          time: 300,
+          movingPlatforms: [
+            { x: 52 * TILE, y: 8.5 * TILE, w: 3 * TILE, h: 16, minX: 50 * TILE, maxX: 57 * TILE, vx: 85 }
+          ],
+          map: [
+            '........................................................................................................................................',
+            '........................................................................................................................................',
+            '........................................................................................................................................',
+            '........................................................................................................................................',
+            '...................C.C.C............................................C.C.C...............................................................',
+            '.................B?BMB?B........................BBBB.............BBB?B..................................................................',
+            '.................................................................C......................................................................',
+            '.................................................................................................................C.C.C..................',
+            '...........M.........?.............C.C.......................................?.....B?B..........................B?BMB...................',
+            '..................................BBBB...................?....M....................................................................F....',
+            '.......................[]...............[]...................[].............[].................S....SS...SSS....SSSS...............F....',
+            '..........G............().......G.......().....G....K........().....G.......()........K.......SS...SSS..SSSS...SSSSS...............F....',
+            '#######################()###############()###################()#############()###############SSS..SSSS.SSSSS..SSSSSS###############F####',
+            '########################################()###################()#############()##########################################################',
+          ]
+        },
+        {
+          id: '1-2',
+          name: 'Yeraltı Mağarası',
+          theme: 'underground',
+          time: 300,
+          movingPlatforms: [
+            { x: 34 * TILE, y: 9 * TILE, w: 3 * TILE, h: 16, minX: 32 * TILE, maxX: 40 * TILE, vx: 95 },
+            { x: 74 * TILE, y: 7.5 * TILE, w: 3 * TILE, h: 16, minX: 72 * TILE, maxX: 81 * TILE, vx: 110 }
+          ],
+          map: [
+            'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB',
+            '........................................................................................................................................',
+            '........................................................................................................................................',
+            '........................................................................................................................................',
+            '..................C.C.C.C..............................................C.C.C............................................................',
+            '.................BBBBBBBBB....................BBB?BBB.................BBBBBBB.........................C.C.C.............................',
+            '.....................................................................................................BB?MBB.............................',
+            '........................................................................................................................................',
+            '.........?M?.....................C.C.C....................B?B...........................................................................',
+            '................................BBBBBB............................................[]...............................................F....',
+            '....................[]........................[]....................[]............()............S...SS...SSS...SSSS................F....',
+            '........G...........()....G..K................().....G.....K........().....G..K...()...........SS..SSS..SSSS..SSSSS................F....',
+            '####################()##########......########()####################()############()##########SSS.SSSS.SSSSS.SSSSSS################F####',
+            '################################......##################################################################################################',
+          ]
+        },
+        {
+          id: '1-3',
+          name: 'Gökyüzü Kalesi',
+          theme: 'sunset',
+          time: 320,
+          movingPlatforms: [
+            { x: 24 * TILE, y: 9 * TILE, w: 3 * TILE, h: 16, minX: 22 * TILE, maxX: 30 * TILE, vx: 105 },
+            { x: 56 * TILE, y: 7.5 * TILE, w: 3 * TILE, h: 16, minX: 54 * TILE, maxX: 63 * TILE, vx: 120 },
+            { x: 86 * TILE, y: 8.5 * TILE, w: 3 * TILE, h: 16, minX: 84 * TILE, maxX: 92 * TILE, vx: 115 }
+          ],
+          map: [
+            '........................................................................................................................................',
+            '........................................................................................................................................',
+            '........................................................................................................................................',
+            '........................................................................................................................................',
+            '...........................................C.C.C..........................................C.C.C.........................................',
+            '.......................C.C................BB?MBB.......................C.C...............BBBBBBB........................................',
+            '......................BBBB............................................BB?BB.............................................................',
+            '.............................................................................................................C.C.C......................',
+            '..........M?B........................................B?B....................................................B?BMB.......................',
+            '...................................................................................................................................F....',
+            '..................[]................[]........................[]....................[]...............S...SS...SSS...SSSS...........F....',
+            '.......G..........()......G...K.....()..........G...K.........().........K....G.....()..............SS..SSS..SSSS..SSSSS...........F....',
+            '##################()##........######()##############........##()####################()#############SSS.SSSS.SSSSS.SSSSSS###########F####',
+            '######################........######################........############################################################################',
+          ]
+        }
+      ];
+
+      // ============================================================
+      // 4. OYUN DURUMU VE VARLIKLAR
+      // ============================================================
+      let highScore = 0;
+      try {
+        highScore = parseInt(localStorage.getItem('super_mario_html_high') || '0', 10) || 0;
+      } catch (e) {
+        highScore = 0;
+      }
+
+      const gameState = {
+        mode: 'menu', // 'menu' | 'playing' | 'paused' | 'flag' | 'clear' | 'gameover'
+        levelIdx: 0,
+        selectedStartLevel: 0,
+        score: 0,
+        coins: 0,
+        lives: 3,
+        timeLeft: 300,
+        cameraX: 0,
+        worldWidth: 0,
+        worldHeight: 14 * TILE,
+        animTime: 0,
+        rafId: null,
+        lastTs: 0,
+        flagX: 0,
+        flagTopY: 0,
+        flagBottomY: 0,
+        flagSlideY: 0,
+        flagTimer: 0
+      };
+
+      const keys = {
+        left: false,
+        right: false,
+        jump: false,
+        jumpJustPressed: false,
+        fire: false,
+        fireJustPressed: false
+      };
+
+      let player = null;
+      let tiles = [];
+      let tileMap = [];
+      let enemies = [];
+      let items = [];
+      let fireballs = [];
+      let particles = [];
+      let floatingTexts = [];
+      let movingPlatforms = [];
+      let coinsList = [];
+
+      function saveHighScore() {
+        if (gameState.score > highScore) {
+          highScore = gameState.score;
+          try {
+            localStorage.setItem('super_mario_html_high', String(highScore));
+          } catch (e) {}
+        }
+        footerHigh.textContent = String(highScore);
+      }
+
+      function createPlayer(power = 0) {
+        // power: 0 = küçük, 1 = süper (büyük), 2 = ateş
+        const h = power > 0 ? 44 : 28;
+        return {
+          x: 3 * TILE,
+          y: 11 * TILE - h,
+          w: 24,
+          h: h,
+          vx: 0,
+          vy: 0,
+          facing: 1,
+          onGround: false,
+          coyoteTimer: 0,
+          jumpBuffer: 0,
+          power: power,
+          invulnTimer: 0,
+          fireCooldown: 0,
+          dead: false,
+          deathTimer: 0,
+          walkFrame: 0,
+          walkTimer: 0,
+          onPlatform: null
+        };
+      }
+
+      function loadLevel(idx, keepPower = false) {
+        const prevPower = keepPower && player ? player.power : 0;
+        const lvl = LEVELS[idx];
+        gameState.levelIdx = idx;
+        gameState.timeLeft = lvl.time;
+        gameState.cameraX = 0;
+        gameState.flagTimer = 0;
+
+        tiles = [];
+        tileMap = [];
+        enemies = [];
+        items = [];
+        fireballs = [];
+        particles = [];
+        floatingTexts = [];
+        coinsList = [];
+
+        movingPlatforms = (lvl.movingPlatforms || []).map(p => ({ ...p }));
+
+        const rows = lvl.map.length;
+        const cols = lvl.map[0].length;
+        gameState.worldWidth = cols * TILE;
+        gameState.worldHeight = rows * TILE;
+
+        let flagFound = false;
+
+        for (let r = 0; r < rows; r++) {
+          tileMap[r] = new Array(cols).fill(null);
+          for (let c = 0; c < cols; c++) {
+            const ch = lvl.map[r][c];
+            const x = c * TILE;
+            const y = r * TILE;
+
+            if (ch === '#' || ch === 'B' || ch === '?' || ch === 'M' || ch === 'S' || ch === '[' || ch === ']' || ch === '(' || ch === ')') {
+              const tile = {
+                type: ch,
+                col: c,
+                row: r,
+                x, y,
+                w: TILE,
+                h: TILE,
+                bumpOffset: 0,
+                bumpVel: 0,
+                used: false,
+                broken: false
+              };
+              tiles.push(tile);
+              tileMap[r][c] = tile;
+            } else if (ch === 'C') {
+              coinsList.push({ x: x + 8, y: y + 6, w: 16, h: 20, collected: false });
+            } else if (ch === 'G') {
+              enemies.push({
+                type: 'goomba',
+                x, y: y + 4,
+                w: 28, h: 28,
+                vx: -58, vy: 0,
+                alive: true,
+                squished: false,
+                squishTimer: 0,
+                animTimer: 0
+              });
+            } else if (ch === 'K') {
+              enemies.push({
+                type: 'koopa',
+                x, y: y - 4,
+                w: 28, h: 36,
+                vx: -62, vy: 0,
+                alive: true,
+                state: 'walk', // 'walk' | 'shell' | 'slide'
+                shellTimer: 0,
+                animTimer: 0
+              });
+            } else if (ch === 'F') {
+              if (!flagFound) {
+                gameState.flagX = x + TILE / 2;
+                gameState.flagTopY = y - 2 * TILE;
+                flagFound = true;
+              }
+              gameState.flagBottomY = y + TILE;
+            }
+          }
+        }
+
+        // Eğer haritada bayrak bulunmazsa sonlara koy
+        if (!flagFound) {
+          gameState.flagX = (cols - 6) * TILE;
+          gameState.flagTopY = 5 * TILE;
+          gameState.flagBottomY = 12 * TILE;
+        }
+        gameState.flagSlideY = gameState.flagTopY + 12;
+
+        player = createPlayer(prevPower);
+        updateHUD();
+      }
+
+      // ============================================================
+      // 5. GİRİŞ (KLAVYE & DOKUNMATİK)
+      // ============================================================
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        if (e.code === 'KeyP' || e.code === 'Escape') {
+          if (gameState.mode === 'playing') pauseGame();
+          else if (gameState.mode === 'paused') resumeGame();
+          return;
+        }
+        if (e.code === 'KeyR' && (gameState.mode === 'playing' || gameState.mode === 'paused')) {
+          restartCurrentLevel();
+          return;
+        }
+        if (gameState.mode !== 'playing') return;
+
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+          if (!keys.jump) keys.jumpJustPressed = true;
+          keys.jump = true;
+        }
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX' || e.code === 'KeyF') {
+          if (!keys.fire) keys.fireJustPressed = true;
+          keys.fire = true;
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') keys.jump = false;
+        if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyX' || e.code === 'KeyF') keys.fire = false;
+      });
+
+      function bindTouchButton(el, onDown, onUp) {
+        const start = (e) => {
+          e.preventDefault();
+          el.classList.add('pressed');
+          AudioEngine.init();
+          if (gameState.mode === 'playing') onDown();
+        };
+        const end = (e) => {
+          e.preventDefault();
+          el.classList.remove('pressed');
+          onUp();
+        };
+        el.addEventListener('pointerdown', start);
+        el.addEventListener('pointerup', end);
+        el.addEventListener('pointerleave', end);
+        el.addEventListener('pointercancel', end);
+      }
+
+      bindTouchButton(document.getElementById('touchLeft'), () => { keys.left = true; }, () => { keys.left = false; });
+      bindTouchButton(document.getElementById('touchRight'), () => { keys.right = true; }, () => { keys.right = false; });
+      bindTouchButton(document.getElementById('touchJump'), () => {
+        if (!keys.jump) keys.jumpJustPressed = true;
+        keys.jump = true;
+      }, () => { keys.jump = false; });
+      bindTouchButton(document.getElementById('touchFire'), () => {
+        if (!keys.fire) keys.fireJustPressed = true;
+        keys.fire = true;
+      }, () => { keys.fire = false; });
+
+      function resetKeys() {
+        keys.left = false;
+        keys.right = false;
+        keys.jump = false;
+        keys.jumpJustPressed = false;
+        keys.fire = false;
+        keys.fireJustPressed = false;
+      }
+
+      // ============================================================
+      // 6. UI & OYUN AKIŞI KONTROLLERİ
+      // ============================================================
+      function hideAllOverlays() {
+        startOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        clearOverlay.classList.add('hidden');
+        gameOverOverlay.classList.add('hidden');
+      }
+
+      function updateHUD() {
+        hudScore.textContent = String(gameState.score).padStart(6, '0');
+        hudCoins.textContent = String(gameState.coins).padStart(2, '0');
+        hudWorld.textContent = LEVELS[gameState.levelIdx].id;
+        hudTime.textContent = String(Math.max(0, Math.ceil(gameState.timeLeft)));
+        hudLives.textContent = '♥'.repeat(Math.max(0, gameState.lives));
+        footerHigh.textContent = String(highScore);
+
+        if (player) {
+          if (player.power === 2) {
+            powerBadge.textContent = '🔥 Durum: Ateş Mario (Shift/X ile ateş et)';
+          } else if (player.power === 1) {
+            powerBadge.textContent = '🍄 Durum: Süper Mario (Tuğlaları kırabilir)';
+          } else {
+            powerBadge.textContent = '🧢 Durum: Küçük Mario';
+          }
+        }
+      }
+
+      function startNewGame(levelIndex) {
+        AudioEngine.init();
+        hideAllOverlays();
+        resetKeys();
+        gameState.score = 0;
+        gameState.coins = 0;
+        gameState.lives = 3;
+        gameState.mode = 'playing';
+        loadLevel(levelIndex, false);
+        AudioEngine.startMusic();
+      }
+
+      function restartCurrentLevel() {
+        hideAllOverlays();
+        resetKeys();
+        gameState.mode = 'playing';
+        loadLevel(gameState.levelIdx, false);
+        AudioEngine.startMusic();
+      }
+
+      function pauseGame() {
+        if (gameState.mode !== 'playing') return;
+        gameState.mode = 'paused';
+        resetKeys();
+        pauseOverlay.classList.remove('hidden');
+      }
+
+      function resumeGame() {
+        if (gameState.mode !== 'paused') return;
+        gameState.mode = 'playing';
+        pauseOverlay.classList.add('hidden');
+        gameState.lastTs = performance.now();
+      }
+
+      function showMenu() {
+        AudioEngine.stopMusic();
+        resetKeys();
+        gameState.mode = 'menu';
+        hideAllOverlays();
+        startOverlay.classList.remove('hidden');
+        loadLevel(gameState.selectedStartLevel, false);
+      }
+
+      function triggerGameOver() {
+        AudioEngine.stopMusic();
+        resetKeys();
+        gameState.mode = 'gameover';
+        saveHighScore();
+        overScore.textContent = String(gameState.score);
+        overCoins.textContent = String(gameState.coins);
+        overHigh.textContent = String(highScore);
+        hideAllOverlays();
+        gameOverOverlay.classList.remove('hidden');
+      }
+
+      function triggerLevelClear() {
+        AudioEngine.stopMusic();
+        resetKeys();
+        const timeBonus = Math.ceil(gameState.timeLeft) * 10;
+        gameState.score += timeBonus;
+        saveHighScore();
+        updateHUD();
+
+        const isLast = gameState.levelIdx >= LEVELS.length - 1;
+        clearTitle.textContent = isLast ? 'TEBRİKLER! TÜM DÜNYALAR GEÇİLDİ!' : `${LEVELS[gameState.levelIdx].id} TAMAMLANDI!`;
+        clearSub.textContent = isLast
+          ? `Prensesi kurtardın! Kalan süre bonusu: +${timeBonus} puan.`
+          : `Harika! Kalan süre bonusu (+${timeBonus} puan) skoruna eklendi.`;
+        btnNextLevel.textContent = isLast ? 'BAŞTAN OYNA' : 'SONRAKİ BÖLÜM';
+
+        clearScore.textContent = String(gameState.score);
+        clearCoins.textContent = String(gameState.coins);
+        clearHigh.textContent = String(highScore);
+
+        gameState.mode = 'clear';
+        hideAllOverlays();
+        clearOverlay.classList.remove('hidden');
+      }
+
+      // Buton Olayları
+      document.getElementById('levelPicker').addEventListener('click', (e) => {
+        const chip = e.target.closest('.level-chip');
+        if (!chip) return;
+        document.querySelectorAll('.level-chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        gameState.selectedStartLevel = parseInt(chip.dataset.level, 10) || 0;
+        loadLevel(gameState.selectedStartLevel, false);
+      });
+
+      document.getElementById('btnStartGame').addEventListener('click', () => {
+        startNewGame(gameState.selectedStartLevel);
+      });
+      document.getElementById('btnResume').addEventListener('click', resumeGame);
+      document.getElementById('btnPauseRestart').addEventListener('click', restartCurrentLevel);
+      document.getElementById('btnNextLevel').addEventListener('click', () => {
+        if (gameState.levelIdx >= LEVELS.length - 1) {
+          startNewGame(0);
+        } else {
+          hideAllOverlays();
+          resetKeys();
+          gameState.mode = 'playing';
+          loadLevel(gameState.levelIdx + 1, true);
+          AudioEngine.startMusic();
+        }
+      });
+      document.getElementById('btnClearMenu').addEventListener('click', showMenu);
+      document.getElementById('btnRetry').addEventListener('click', () => startNewGame(gameState.levelIdx));
+      document.getElementById('btnOverMenu').addEventListener('click', showMenu);
+
+      btnPause.addEventListener('click', () => {
+        if (gameState.mode === 'playing') pauseGame();
+        else if (gameState.mode === 'paused') resumeGame();
+      });
+
+      btnRestart.addEventListener('click', () => {
+        if (gameState.mode === 'menu') startNewGame(gameState.selectedStartLevel);
+        else restartCurrentLevel();
+      });
+
+      btnSound.addEventListener('click', () => {
+        AudioEngine.sfxEnabled = !AudioEngine.sfxEnabled;
+        btnSound.textContent = AudioEngine.sfxEnabled ? '🔊 Ses' : '🔇 Sessiz';
+      });
+
+      btnMusic.addEventListener('click', () => {
+        AudioEngine.musicEnabled = !AudioEngine.musicEnabled;
+        btnMusic.textContent = AudioEngine.musicEnabled ? '🎵 Müzik' : '🎵 Kapalı';
+        if (AudioEngine.musicEnabled && gameState.mode === 'playing') {
+          AudioEngine.startMusic();
+        } else {
+          AudioEngine.stopMusic();
+        }
+      });
+
+      // ============================================================
+      // 7. FİZİK, ÇARPIŞMA VE YARDIMCI FONKSİYONLAR
+      // ============================================================
+      function rectsOverlap(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function addScore(pts, x, y, label) {
+        gameState.score += pts;
+        saveHighScore();
+        floatingTexts.push({
+          text: label || `+${pts}`,
+          x: x,
+          y: y,
+          vy: -48,
+          life: 0.75
+        });
+        updateHUD();
+      }
+
+      function addCoin(x, y) {
+        gameState.coins++;
+        if (gameState.coins >= 100) {
+          gameState.coins -= 100;
+          gameState.lives++;
+          floatingTexts.push({ text: '1-UP!', x, y: y - 12, vy: -50, life: 1.0, color: '#4ade80' });
+        }
+        AudioEngine.coin();
+        addScore(200, x, y, '+200');
+      }
+
+      function spawnBrickParticles(x, y) {
+        const dirs = [
+          { vx: -110, vy: -340 },
+          { vx: 110, vy: -340 },
+          { vx: -80, vy: -220 },
+          { vx: 80, vy: -220 }
+        ];
+        dirs.forEach(d => {
+          particles.push({
+            x: x + 8,
+            y: y + 8,
+            w: 12,
+            h: 12,
+            vx: d.vx,
+            vy: d.vy,
+            color: '#c84c0c',
+            life: 0.9
+          });
+        });
+      }
+
+      function spawnSparkles(x, y, color, count = 8) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count;
+          const spd = 70 + Math.random() * 80;
+          particles.push({
+            x, y,
+            w: 6, h: 6,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 40,
+            color,
+            life: 0.45
+          });
+        }
+      }
+
+      function getSolidTilesAround(box) {
+        const res = [];
+        const minC = Math.max(0, Math.floor(box.x / TILE) - 1);
+        const maxC = Math.min(tileMap[0].length - 1, Math.floor((box.x + box.w) / TILE) + 1);
+        const minR = Math.max(0, Math.floor(box.y / TILE) - 1);
+        const maxR = Math.min(tileMap.length - 1, Math.floor((box.y + box.h) / TILE) + 1);
+
+        for (let r = minR; r <= maxR; r++) {
+          for (let c = minC; c <= maxC; c++) {
+            const t = tileMap[r][c];
+            if (t && !t.broken) res.push(t);
+          }
+        }
+        return res;
+      }
+
+      function hitTileFromBelow(tile) {
+        if (tile.broken) return;
+
+        // Bloğun üstündeki düşmanları devir
+        enemies.forEach(en => {
+          if (en.alive && !en.squished) {
+            if (en.x + en.w > tile.x && en.x < tile.x + tile.w && Math.abs((en.y + en.h) - tile.y) < 10) {
+              en.alive = false;
+              spawnSparkles(en.x + en.w / 2, en.y + en.h / 2, '#facc15', 6);
+              addScore(100, en.x, en.y);
+            }
+          }
+        });
+
+        if (tile.type === '?' && !tile.used) {
+          tile.used = true;
+          tile.bumpVel = -160;
+          addCoin(tile.x + 12, tile.y - 10);
+          spawnSparkles(tile.x + 16, tile.y - 8, '#facc15', 6);
+        } else if (tile.type === 'M' && !tile.used) {
+          tile.used = true;
+          tile.bumpVel = -160;
+          AudioEngine.powerupSpawn();
+          const itemType = player.power === 0 ? 'mushroom' : 'flower';
+          items.push({
+            type: itemType,
+            x: tile.x + 4,
+            y: tile.y - 26,
+            w: 24,
+            h: 24,
+            vx: itemType === 'mushroom' ? 78 : 0,
+            vy: -120,
+            collected: false
+          });
+        } else if (tile.type === 'B') {
+          if (player.power > 0) {
+            tile.broken = true;
+            AudioEngine.brickBreak();
+            spawnBrickParticles(tile.x, tile.y);
+            addScore(50, tile.x + 8, tile.y);
+          } else {
+            tile.bumpVel = -140;
+            AudioEngine.bump();
+          }
+        } else {
+          AudioEngine.bump();
+        }
+      }
+
+      function hurtPlayer() {
+        if (player.invulnTimer > 0 || player.dead) return;
+        if (player.power > 0) {
+          player.power = 0;
+          const oldBottom = player.y + player.h;
+          player.h = 28;
+          player.y = oldBottom - player.h;
+          player.invulnTimer = 2.0;
+          AudioEngine.hurt();
+          updateHUD();
+        } else {
+          killPlayer();
+        }
+      }
+
+      function killPlayer() {
+        if (player.dead) return;
+        player.dead = true;
+        player.deathTimer = 1.6;
+        player.vy = -520;
+        player.vx = 0;
+        AudioEngine.stopMusic();
+        AudioEngine.die();
+      }
+
+      // ============================================================
+      // 8. GÜNCELLEME DÖNGÜSÜ (UPDATE)
+      // ============================================================
+      function update(dt) {
+        gameState.animTime += dt;
+
+        // Bayrak kayma animasyonu
+        if (gameState.mode === 'flag') {
+          gameState.flagTimer += dt;
+          if (player.y + player.h < gameState.flagBottomY) {
+            player.y += 180 * dt;
+            gameState.flagSlideY = Math.min(gameState.flagBottomY - 24, gameState.flagSlideY + 180 * dt);
+          } else {
+            player.x += 110 * dt;
+            player.walkTimer += dt;
+            if (player.walkTimer > 0.1) {
+              player.walkTimer = 0;
+              player.walkFrame = (player.walkFrame + 1) % 3;
+            }
+          }
+          updateParticles(dt);
+          if (gameState.flagTimer > 2.2) {
+            triggerLevelClear();
+          }
+          return;
+        }
+
+        if (gameState.mode !== 'playing') return;
+
+        // Süre sayacı
+        if (!player.dead) {
+          gameState.timeLeft -= dt;
+          if (gameState.timeLeft <= 0) {
+            gameState.timeLeft = 0;
+            killPlayer();
+          }
+          hudTime.textContent = String(Math.max(0, Math.ceil(gameState.timeLeft)));
+        }
+
+        // Hareketli platformlar
+        movingPlatforms.forEach(mp => {
+          const prevX = mp.x;
+          mp.x += mp.vx * dt;
+          if (mp.x < mp.minX) {
+            mp.x = mp.minX;
+            mp.vx = Math.abs(mp.vx);
+          } else if (mp.x + mp.w > mp.maxX) {
+            mp.x = mp.maxX - mp.w;
+            mp.vx = -Math.abs(mp.vx);
+          }
+          mp.dx = mp.x - prevX;
+        });
+
+        // Blok zıplama animasyonu
+        tiles.forEach(t => {
+          if (t.bumpOffset !== 0 || t.bumpVel !== 0) {
+            t.bumpOffset += t.bumpVel * dt;
+            t.bumpVel += 980 * dt;
+            if (t.bumpOffset >= 0) {
+              t.bumpOffset = 0;
+              t.bumpVel = 0;
+            }
+          }
+        });
+
+        // Oyuncu ölüm animasyonu
+        if (player.dead) {
+          player.vy += GRAVITY * dt;
+          player.y += player.vy * dt;
+          player.deathTimer -= dt;
+          if (player.deathTimer <= 0) {
+            gameState.lives--;
+            if (gameState.lives <= 0) {
+              triggerGameOver();
+            } else {
+              loadLevel(gameState.levelIdx, false);
+              AudioEngine.startMusic();
+            }
+          }
+          return;
+        }
+
+        // Oyuncu hareketi
+        const running = keys.fire;
+        const maxSpeed = running ? 310 : 215;
+        const accel = player.onGround ? 1550 : 950;
+        const friction = player.onGround ? 1350 : 220;
+
+        if (keys.left && !keys.right) {
+          player.vx -= accel * dt;
+          if (player.vx < -maxSpeed) player.vx = -maxSpeed;
+          player.facing = -1;
+        } else if (keys.right && !keys.left) {
+          player.vx += accel * dt;
+          if (player.vx > maxSpeed) player.vx = maxSpeed;
+          player.facing = 1;
+        } else {
+          if (Math.abs(player.vx) <= friction * dt) {
+            player.vx = 0;
+          } else {
+            player.vx -= Math.sign(player.vx) * friction * dt;
+          }
+        }
+
+        // Coyote time & jump buffer
+        if (player.onGround) player.coyoteTimer = 0.09;
+        else player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+
+        if (keys.jumpJustPressed) {
+          player.jumpBuffer = 0.11;
+          keys.jumpJustPressed = false;
+        } else {
+          player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+        }
+
+        if (player.jumpBuffer > 0 && player.coyoteTimer > 0) {
+          player.vy = running && Math.abs(player.vx) > 220 ? -620 : -575;
+          player.onGround = false;
+          player.coyoteTimer = 0;
+          player.jumpBuffer = 0;
+          player.onPlatform = null;
+          AudioEngine.jump(player.power > 0);
+        }
+
+        // Değişken zıplama yüksekliği
+        if (!keys.jump && player.vy < -220) {
+          player.vy *= 0.86;
+        }
+
+        // Ateş topu fırlatma (Ateş Mario)
+        if (player.fireCooldown > 0) player.fireCooldown -= dt;
+        if (keys.fireJustPressed) {
+          keys.fireJustPressed = false;
+          if (player.power === 2 && player.fireCooldown <= 0 && fireballs.length < 3) {
+            fireballs.push({
+              x: player.facing === 1 ? player.x + player.w : player.x - 10,
+              y: player.y + 14,
+              w: 12,
+              h: 12,
+              vx: player.facing * 430,
+              vy: 80,
+              life: 2.2
+            });
+            player.fireCooldown = 0.28;
+            AudioEngine.fireball();
+          }
+        }
+
+        if (player.invulnTimer > 0) player.invulnTimer -= dt;
+
+        // Hareketli platform üzerinde taşınma
+        if (player.onPlatform) {
+          player.x += player.onPlatform.dx || 0;
+        }
+
+        // Yatay hareket ve çarpışma
+        player.x += player.vx * dt;
+        if (player.x < 0) {
+          player.x = 0;
+          player.vx = 0;
+        }
+        if (player.x + player.w > gameState.worldWidth) {
+          player.x = gameState.worldWidth - player.w;
+          player.vx = 0;
+        }
+
+        let solidTiles = getSolidTilesAround(player);
+        for (const t of solidTiles) {
+          if (rectsOverlap(player, t)) {
+            if (player.vx > 0) {
+              player.x = t.x - player.w;
+              player.vx = 0;
+            } else if (player.vx < 0) {
+              player.x = t.x + t.w;
+              player.vx = 0;
+            }
+          }
+        }
+
+        // Dikey hareket ve çarpışma
+        player.vy = Math.min(MAX_FALL, player.vy + GRAVITY * dt);
+        const prevBottom = player.y + player.h;
+        player.y += player.vy * dt;
+        player.onGround = false;
+        player.onPlatform = null;
+
+        solidTiles = getSolidTilesAround(player);
+        for (const t of solidTiles) {
+          if (rectsOverlap(player, t)) {
+            if (player.vy > 0) {
+              player.y = t.y - player.h;
+              player.vy = 0;
+              player.onGround = true;
+            } else if (player.vy < 0) {
+              player.y = t.y + t.h;
+              player.vy = 0;
+              hitTileFromBelow(t);
+            }
+          }
+        }
+
+        // Hareketli platformlara iniş
+        if (player.vy >= 0) {
+          for (const mp of movingPlatforms) {
+            if (
+              player.x + player.w > mp.x + 2 &&
+              player.x < mp.x + mp.w - 2 &&
+              prevBottom <= mp.y + 8 &&
+              player.y + player.h >= mp.y
+            ) {
+              player.y = mp.y - player.h;
+              player.vy = 0;
+              player.onGround = true;
+              player.onPlatform = mp;
+            }
+          }
+        }
+
+        // Çukura düşme kontrolü
+        if (player.y > gameState.worldHeight + 48) {
+          killPlayer();
+          return;
+        }
+
+        // Yürüme animasyonu
+        if (player.onGround && Math.abs(player.vx) > 18) {
+          player.walkTimer += dt * (Math.abs(player.vx) / 150);
+          if (player.walkTimer > 0.11) {
+            player.walkTimer = 0;
+            player.walkFrame = (player.walkFrame + 1) % 3;
+          }
+        } else {
+          player.walkFrame = 0;
+        }
+
+        // Altın toplama
+        for (const c of coinsList) {
+          if (!c.collected && rectsOverlap(player, c)) {
+            c.collected = true;
+            addCoin(c.x, c.y);
+          }
+        }
+
+        // Güçlendiriciler (Mantar & Ateş Çiçeği)
+        for (const it of items) {
+          if (it.collected) continue;
+          if (it.type === 'mushroom') {
+            it.x += it.vx * dt;
+            for (const t of getSolidTilesAround(it)) {
+              if (rectsOverlap(it, t)) {
+                if (it.vx > 0) { it.x = t.x - it.w; it.vx = -Math.abs(it.vx); }
+                else { it.x = t.x + t.w; it.vx = Math.abs(it.vx); }
+              }
+            }
+            it.vy = Math.min(MAX_FALL, it.vy + GRAVITY * dt);
+            it.y += it.vy * dt;
+            for (const t of getSolidTilesAround(it)) {
+              if (rectsOverlap(it, t) && it.vy > 0) {
+                it.y = t.y - it.h;
+                it.vy = 0;
+              }
+            }
+          }
+
+          if (rectsOverlap(player, it)) {
+            it.collected = true;
+            AudioEngine.powerupCollect();
+            if (it.type === 'mushroom') {
+              if (player.power === 0) {
+                const oldBottom = player.y + player.h;
+                player.power = 1;
+                player.h = 44;
+                player.y = oldBottom - player.h;
+              }
+              addScore(1000, it.x, it.y, 'SÜPER!');
+            } else {
+              const oldBottom = player.y + player.h;
+              player.power = 2;
+              player.h = 44;
+              player.y = oldBottom - player.h;
+              addScore(1000, it.x, it.y, 'ATEŞ!');
+            }
+            spawnSparkles(player.x + player.w / 2, player.y + player.h / 2, '#f97316', 10);
+            updateHUD();
+          }
+        }
+
+        // Ateş Topları
+        for (let i = fireballs.length - 1; i >= 0; i--) {
+          const fb = fireballs[i];
+          fb.life -= dt;
+          fb.x += fb.vx * dt;
+          fb.vy = Math.min(MAX_FALL, fb.vy + GRAVITY * dt);
+          fb.y += fb.vy * dt;
+
+          let hitWall = false;
+          for (const t of getSolidTilesAround(fb)) {
+            if (rectsOverlap(fb, t)) {
+              if (fb.vy > 0 && fb.y + fb.h - fb.vy * dt <= t.y + 8) {
+                fb.y = t.y - fb.h;
+                fb.vy = -320;
+              } else {
+                hitWall = true;
+              }
+            }
+          }
+
+          // Düşmanlara çarpma
+          for (const en of enemies) {
+            if (en.alive && !en.squished && rectsOverlap(fb, en)) {
+              en.alive = false;
+              hitWall = true;
+              AudioEngine.stomp();
+              spawnSparkles(en.x + en.w / 2, en.y + en.h / 2, '#f97316', 8);
+              addScore(200, en.x, en.y);
+              break;
+            }
+          }
+
+          if (hitWall || fb.life <= 0 || fb.y > gameState.worldHeight + 40) {
+            spawnSparkles(fb.x, fb.y, '#fb923c', 4);
+            fireballs.splice(i, 1);
+          }
+        }
+
+        // Düşmanlar
+        for (const en of enemies) {
+          if (!en.alive) continue;
+          if (en.squished) {
+            en.squishTimer -= dt;
+            if (en.squishTimer <= 0) en.alive = false;
+            continue;
+          }
+
+          // Sadece kameraya yakınsa aktif et
+          if (Math.abs(en.x - player.x) > LOGICAL_W * 1.15) continue;
+
+          en.animTimer += dt;
+          if (en.type === 'koopa' && en.state === 'shell') {
+            en.shellTimer -= dt;
+            if (en.shellTimer <= 0) {
+              en.state = 'walk';
+              en.vx = -62;
+            }
+          }
+
+          // Yatay hareket
+          en.x += en.vx * dt;
+          for (const t of getSolidTilesAround(en)) {
+            if (rectsOverlap(en, t)) {
+              if (en.vx > 0) {
+                en.x = t.x - en.w;
+                en.vx = -Math.abs(en.vx);
+              } else if (en.vx < 0) {
+                en.x = t.x + t.w;
+                en.vx = Math.abs(en.vx);
+              }
+            }
+          }
+
+          // Dikey hareket
+          en.vy = Math.min(MAX_FALL, en.vy + GRAVITY * dt);
+          en.y += en.vy * dt;
+          for (const t of getSolidTilesAround(en)) {
+            if (rectsOverlap(en, t) && en.vy > 0) {
+              en.y = t.y - en.h;
+              en.vy = 0;
+            }
+          }
+
+          if (en.y > gameState.worldHeight + 60) {
+            en.alive = false;
+            continue;
+          }
+
+          // Kayan Koopa kabuğu diğer düşmanları devirir
+          if (en.type === 'koopa' && en.state === 'slide') {
+            for (const other of enemies) {
+              if (other !== en && other.alive && !other.squished && rectsOverlap(en, other)) {
+                other.alive = false;
+                AudioEngine.stomp();
+                spawnSparkles(other.x + other.w / 2, other.y + other.h / 2, '#facc15', 6);
+                addScore(200, other.x, other.y);
+              }
+            }
+          }
+
+          // Oyuncu ile çarpışma
+          if (rectsOverlap(player, en)) {
+            const stomping = player.vy > 0 && (player.y + player.h - player.vy * dt) <= en.y + en.h * 0.55;
+            if (stomping) {
+              player.vy = -380;
+              AudioEngine.stomp();
+              if (en.type === 'goomba') {
+                en.squished = true;
+                en.squishTimer = 0.45;
+                en.vx = 0;
+                addScore(100, en.x, en.y);
+              } else if (en.type === 'koopa') {
+                if (en.state === 'walk') {
+                  en.state = 'shell';
+                  en.vx = 0;
+                  en.shellTimer = 5.0;
+                  addScore(100, en.x, en.y);
+                } else if (en.state === 'shell') {
+                  en.state = 'slide';
+                  en.vx = (player.x < en.x ? 1 : -1) * 320;
+                  addScore(200, en.x, en.y);
+                } else {
+                  en.state = 'shell';
+                  en.vx = 0;
+                  en.shellTimer = 5.0;
+                }
+              }
+            } else if (en.type === 'koopa' && en.state === 'shell') {
+              // Kabuğu yandan tekmele
+              en.state = 'slide';
+              en.vx = (player.x < en.x ? 1 : -1) * 320;
+              en.x += Math.sign(en.vx) * 6;
+              AudioEngine.stomp();
+            } else {
+              hurtPlayer();
+            }
+          }
+        }
+
+        // Bayrak direğine ulaşma kontrolü
+        if (player.x + player.w >= gameState.flagX - 6 && player.x <= gameState.flagX + 16) {
+          gameState.mode = 'flag';
+          gameState.flagTimer = 0;
+          player.vx = 0;
+          player.vy = 0;
+          player.x = gameState.flagX - player.w + 4;
+          const heightRatio = Math.max(0, Math.min(1, (gameState.flagBottomY - player.y) / (gameState.flagBottomY - gameState.flagTopY)));
+          const flagPts = Math.round(500 + heightRatio * 4500);
+          AudioEngine.stopMusic();
+          AudioEngine.win();
+          addScore(flagPts, gameState.flagX, player.y, `+${flagPts}`);
+          spawnSparkles(gameState.flagX, gameState.flagTopY + 16, '#facc15', 14);
+        }
+
+        // Kamera takibi
+        const targetCam = player.x - LOGICAL_W * 0.36;
+        const maxCam = Math.max(0, gameState.worldWidth - LOGICAL_W);
+        gameState.cameraX += (Math.max(0, Math.min(maxCam, targetCam)) - gameState.cameraX) * Math.min(1, dt * 8);
+
+        updateParticles(dt);
+      }
+
+      function updateParticles(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          p.vy += GRAVITY * 0.65 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.life -= dt;
+          ft.y += ft.vy * dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+      }
+
+      // ============================================================
+      // 9. PİKSEL SANATI & ÇİZİM (RENDER)
+      // ============================================================
+      function drawBackground(theme) {
+        if (theme === 'overworld') {
+          const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+          grad.addColorStop(0, '#5c94fc');
+          grad.addColorStop(1, '#8cb8ff');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        } else if (theme === 'underground') {
+          ctx.fillStyle = '#091124';
+          ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+          grad.addColorStop(0, '#312e81');
+          grad.addColorStop(0.55, '#c2410c');
+          grad.addColorStop(1, '#fb923c');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        }
+
+        const cam = gameState.cameraX;
+
+        if (theme !== 'underground') {
+          // Uzak tepeler (parallax)
+          ctx.fillStyle = theme === 'overworld' ? '#22a046' : '#7c2d12';
+          for (let i = -1; i < 12; i++) {
+            const hx = i * 320 - (cam * 0.25) % 320;
+            ctx.beginPath();
+            ctx.moveTo(hx, 12 * TILE);
+            ctx.quadraticCurveTo(hx + 90, 6.8 * TILE, hx + 180, 12 * TILE);
+            ctx.fill();
+          }
+
+          // Bulutlar (parallax)
+          ctx.fillStyle = theme === 'overworld' ? 'rgba(255,255,255,0.92)' : 'rgba(254,215,170,0.65)';
+          for (let i = -1; i < 14; i++) {
+            const cx = i * 240 - (cam * 0.15) % 240;
+            const cy = 55 + (i % 3) * 32;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+            ctx.arc(cx + 22, cy - 8, 22, 0, Math.PI * 2);
+            ctx.arc(cx + 46, cy, 17, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Çalılar
+          ctx.fillStyle = theme === 'overworld' ? '#16a34a' : '#9a3412';
+          for (let i = -1; i < 16; i++) {
+            const bx = i * 260 + 90 - (cam * 0.5) % 260;
+            const by = 12 * TILE;
+            ctx.beginPath();
+            ctx.arc(bx, by, 18, Math.PI, 0);
+            ctx.arc(bx + 20, by, 24, Math.PI, 0);
+            ctx.arc(bx + 42, by, 18, Math.PI, 0);
+            ctx.fill();
+          }
+        } else {
+          // Yeraltı arka plan taş dokusu
+          ctx.fillStyle = 'rgba(30, 58, 138, 0.22)';
+          for (let i = 0; i < 20; i++) {
+            const rx = i * 160 - (cam * 0.2) % 160;
+            ctx.fillRect(rx, 40, 60, LOGICAL_H - 80);
+          }
+        }
+      }
+
+      function drawTile(t, theme) {
+        const x = Math.round(t.x - gameState.cameraX);
+        const y = Math.round(t.y + t.bumpOffset);
+        if (x + t.w < -16 || x > LOGICAL_W + 16) return;
+
+        if (t.type === '#') {
+          // Zemin bloğu
+          ctx.fillStyle = theme === 'underground' ? '#1e3a8a' : (theme === 'sunset' ? '#92400e' : '#c84c0c');
+          ctx.fillRect(x, y, TILE, TILE);
+          // Üst çim/kaplama
+          if (t.row === 12) {
+            ctx.fillStyle = theme === 'underground' ? '#3b82f6' : (theme === 'sunset' ? '#f59e0b' : '#22c55e');
+            ctx.fillRect(x, y, TILE, 7);
+          }
+          ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fillRect(x + 4, y + 10, 8, 5);
+          ctx.fillRect(x + 18, y + 20, 8, 5);
+        } else if (t.type === 'B') {
+          // Tuğla blok
+          ctx.fillStyle = theme === 'underground' ? '#2563eb' : '#b45309';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(x, y + 15, TILE, 2);
+          ctx.fillRect(x + 15, y, 2, 16);
+          ctx.fillRect(x + 7, y + 16, 2, 16);
+          ctx.fillRect(x + 23, y + 16, 2, 16);
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fillRect(x + 2, y + 2, 11, 3);
+          ctx.fillRect(x + 18, y + 2, 11, 3);
+        } else if (t.type === '?' || t.type === 'M') {
+          if (t.used) {
+            ctx.fillStyle = '#78716c';
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.strokeStyle = '#44403c';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+            ctx.fillStyle = '#292524';
+            ctx.fillRect(x + 4, y + 4, 3, 3);
+            ctx.fillRect(x + TILE - 7, y + 4, 3, 3);
+            ctx.fillRect(x + 4, y + TILE - 7, 3, 3);
+            ctx.fillRect(x + TILE - 7, y + TILE - 7, 3, 3);
+          } else {
+            const pulse = Math.sin(gameState.animTime * 6) > 0 ? '#facc15' : '#eab308';
+            ctx.fillStyle = pulse;
+            ctx.fillRect(x, y, TILE, TILE);
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+            ctx.fillStyle = '#78350f';
+            ctx.font = 'bold 20px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('?', x + TILE / 2 + 1, y + TILE / 2 + 2);
+            ctx.fillStyle = '#fffbeb';
+            ctx.fillText('?', x + TILE / 2, y + TILE / 2 + 1);
+          }
+        } else if (t.type === 'S') {
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = '#fcd34d';
+          ctx.fillRect(x, y, TILE, 4);
+          ctx.fillRect(x, y, 4, TILE);
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(x, y + TILE - 4, TILE, 4);
+          ctx.fillRect(x + TILE - 4, y, 4, TILE);
+        } else if (t.type === '[' || t.type === ']' || t.type === '(' || t.type === ')') {
+          // Yeşil Boru
+          const isTop = t.type === '[' || t.type === ']';
+          const isLeft = t.type === '[' || t.type === '(';
+          const pad = isTop ? 0 : 3;
+          const px = isLeft ? x + pad : x;
+          const pw = isTop ? TILE : TILE - pad;
+
+          ctx.fillStyle = '#16a34a';
+          ctx.fillRect(px, y, pw, TILE);
+          if (isLeft) {
+            ctx.fillStyle = '#4ade80';
+            ctx.fillRect(px + 4, y, 7, TILE);
+          } else {
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(px + pw - 9, y, 9, TILE);
+          }
+          ctx.strokeStyle = '#052e16';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 1, y + 1, pw - 2, TILE - 2);
+        }
+      }
+
+      function drawFlagAndCastle() {
+        const fx = Math.round(gameState.flagX - gameState.cameraX);
+        if (fx < -240 || fx > LOGICAL_W + 240) return;
+
+        // Direk
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(fx - 3, gameState.flagTopY, 6, gameState.flagBottomY - gameState.flagTopY);
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(fx, gameState.flagTopY, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bayrak
+        const fy = gameState.flagSlideY;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(fx - 3, fy);
+        ctx.lineTo(fx - 38, fy + 13);
+        ctx.lineTo(fx - 3, fy + 26);
+        ctx.closePath();
+        ctx.fill();
+
+        // Kale
+        const cx = fx + 62;
+        const cy = gameState.flagBottomY - 110;
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(cx, cy + 30, 96, 80);
+        ctx.fillRect(cx + 18, cy, 60, 40);
+        // Mazgallar
+        for (let i = 0; i < 4; i++) {
+          ctx.fillRect(cx + i * 24 + 4, cy + 20, 14, 12);
+        }
+        for (let i = 0; i < 3; i++) {
+          ctx.fillRect(cx + 20 + i * 20, cy - 10, 12, 12);
+        }
+        // Kapı
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(cx + 48, cy + 84, 16, Math.PI, 0);
+        ctx.lineTo(cx + 64, cy + 110);
+        ctx.lineTo(cx + 32, cy + 110);
+        ctx.closePath();
+        ctx.fill();
+        // Pencereler
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(cx + 30, cy + 12, 10, 14);
+        ctx.fillRect(cx + 56, cy + 12, 10, 14);
+      }
+
+      function drawPlayer() {
+        if (!player) return;
+        if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) return;
+
+        const x = Math.round(player.x - gameState.cameraX);
+        const y = Math.round(player.y);
+        const w = player.w;
+        const h = player.h;
+        const isBig = player.power > 0;
+        const isFire = player.power === 2;
+
+        const hatColor = isFire ? '#f8fafc' : '#ef4444';
+        const shirtColor = isFire ? '#ef4444' : '#ef4444';
+        const overallColor = isFire ? '#dc2626' : '#2563eb';
+        const skinColor = '#fed7aa';
+
+        ctx.save();
+        if (player.facing === -1) {
+          ctx.translate(x + w, y);
+          ctx.scale(-1, 1);
+        } else {
+          ctx.translate(x, y);
+        }
+
+        // Şapka
+        ctx.fillStyle = hatColor;
+        ctx.fillRect(3, 0, w - 5, 7);
+        ctx.fillRect(2, 4, w, 4);
+
+        // Yüz & saç
+        ctx.fillStyle = skinColor;
+        ctx.fillRect(4, 8, w - 6, isBig ? 11 : 9);
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(3, 8, 5, 6); // saç
+        ctx.fillRect(w - 8, 10, 3, 3); // göz
+        ctx.fillRect(w - 9, 14, 7, 2); // bıyık
+
+        // Gövde & tulum
+        const bodyY = isBig ? 19 : 16;
+        const bodyH = isBig ? 17 : 8;
+        ctx.fillStyle = shirtColor;
+        ctx.fillRect(3, bodyY, w - 6, bodyH);
+        ctx.fillStyle = overallColor;
+        ctx.fillRect(5, bodyY + 3, w - 10, bodyH - 3);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(7, bodyY + 5, 3, 3);
+        ctx.fillRect(w - 10, bodyY + 5, 3, 3);
+
+        // Ayaklar (yürüme animasyonu)
+        const legY = h - (isBig ? 8 : 5);
+        const legH = isBig ? 8 : 5;
+        const stride = !player.onGround ? 3 : (player.walkFrame === 1 ? 3 : player.walkFrame === 2 ? -3 : 0);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(3 + stride, legY, 8, legH);
+        ctx.fillRect(w - 11 - stride, legY, 8, legH);
+
+        ctx.restore();
+      }
+
+      function drawEnemies() {
+        for (const en of enemies) {
+          if (!en.alive) continue;
+          const x = Math.round(en.x - gameState.cameraX);
+          const y = Math.round(en.y);
+          if (x + en.w < -20 || x > LOGICAL_W + 20) continue;
+
+          if (en.type === 'goomba') {
+            if (en.squished) {
+              ctx.fillStyle = '#92400e';
+              ctx.fillRect(x, y + en.h - 10, en.w, 10);
+              ctx.fillStyle = '#fef3c7';
+              ctx.fillRect(x + 5, y + en.h - 7, 5, 3);
+              ctx.fillRect(x + 18, y + en.h - 7, 5, 3);
+            } else {
+              // Mantar başı
+              ctx.fillStyle = '#92400e';
+              ctx.beginPath();
+              ctx.arc(x + en.w / 2, y + 12, 13, Math.PI, 0);
+              ctx.lineTo(x + en.w, y + 18);
+              ctx.lineTo(x, y + 18);
+              ctx.closePath();
+              ctx.fill();
+              // Gövde
+              ctx.fillStyle = '#fde68a';
+              ctx.fillRect(x + 6, y + 18, en.w - 12, 6);
+              // Kaş & gözler
+              ctx.fillStyle = '#0f172a';
+              ctx.fillRect(x + 6, y + 9, 5, 5);
+              ctx.fillRect(x + 17, y + 9, 5, 5);
+              ctx.fillStyle = '#fff';
+              ctx.fillRect(x + 8, y + 10, 2, 3);
+              ctx.fillRect(x + 18, y + 10, 2, 3);
+              // Ayaklar
+              const step = Math.floor(en.animTimer * 8) % 2 === 0 ? 2 : -2;
+              ctx.fillStyle = '#451a03';
+              ctx.fillRect(x + 2 + step, y + 23, 9, 5);
+              ctx.fillRect(x + 17 - step, y + 23, 9, 5);
+            }
+          } else if (en.type === 'koopa') {
+            if (en.state === 'shell' || en.state === 'slide') {
+              ctx.fillStyle = '#16a34a';
+              ctx.beginPath();
+              ctx.roundRect(x + 2, y + 14, en.w - 4, 20, 8);
+              ctx.fill();
+              ctx.strokeStyle = '#fef3c7';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            } else {
+              // Kabuk
+              ctx.fillStyle = '#16a34a';
+              ctx.beginPath();
+              ctx.roundRect(x + 4, y + 12, en.w - 8, 18, 6);
+              ctx.fill();
+              ctx.strokeStyle = '#dcfce7';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+              // Kafa
+              const headX = en.vx < 0 ? x : x + en.w - 12;
+              ctx.fillStyle = '#facc15';
+              ctx.fillRect(headX, y + 2, 12, 12);
+              ctx.fillStyle = '#0f172a';
+              ctx.fillRect(en.vx < 0 ? headX + 2 : headX + 7, y + 5, 3, 4);
+              // Ayaklar
+              const step = Math.floor(en.animTimer * 8) % 2 === 0 ? 2 : -2;
+              ctx.fillStyle = '#ea580c';
+              ctx.fillRect(x + 5 + step, y + 30, 7, 6);
+              ctx.fillRect(x + 16 - step, y + 30, 7, 6);
+            }
+          }
+        }
+      }
+
+      function drawCoinsAndItems() {
+        // Altınlar
+        const spin = Math.abs(Math.cos(gameState.animTime * 5));
+        for (const c of coinsList) {
+          if (c.collected) continue;
+          const x = Math.round(c.x - gameState.cameraX);
+          if (x < -20 || x > LOGICAL_W + 20) continue;
+          const w = Math.max(4, c.w * spin);
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.ellipse(x + c.w / 2, c.y + c.h / 2, w / 2, c.h / 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#b45309';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Mantar & Ateş Çiçeği
+        for (const it of items) {
+          if (it.collected) continue;
+          const x = Math.round(it.x - gameState.cameraX);
+          const y = Math.round(it.y);
+          if (it.type === 'mushroom') {
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(x + 12, y + 12, 12, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(x + 7, y + 7, 3, 0, Math.PI * 2);
+            ctx.arc(x + 17, y + 7, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(x + 6, y + 12, 12, 12);
+          } else {
+            // Ateş Çiçeği
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(x + 10, y + 14, 4, 10);
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(x + 12, y + 10, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(x + 12, y + 10, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Ateş Topları
+        for (const fb of fireballs) {
+          const x = Math.round(fb.x - gameState.cameraX);
+          ctx.fillStyle = '#f97316';
+          ctx.beginPath();
+          ctx.arc(x + 6, fb.y + 6, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath();
+          ctx.arc(x + 6, fb.y + 6, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawMovingPlatforms() {
+        for (const mp of movingPlatforms) {
+          const x = Math.round(mp.x - gameState.cameraX);
+          ctx.fillStyle = '#eab308';
+          ctx.fillRect(x, mp.y, mp.w, mp.h);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(x, mp.y, mp.w, 4);
+          ctx.strokeStyle = '#713f12';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 1, mp.y + 1, mp.w - 2, mp.h - 2);
+        }
+      }
+
+      function drawParticlesAndTexts() {
+        for (const p of particles) {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.round(p.x - gameState.cameraX), Math.round(p.y), p.w, p.h);
+        }
+        ctx.font = 'bold 14px monospace';
+        ctx.textAlign = 'center';
+        for (const ft of floatingTexts) {
+          ctx.fillStyle = 'rgba(0,0,0,0.6)';
+          ctx.fillText(ft.text, Math.round(ft.x - gameState.cameraX) + 1, Math.round(ft.y) + 1);
+          ctx.fillStyle = ft.color || '#fef08a';
+          ctx.fillText(ft.text, Math.round(ft.x - gameState.cameraX), Math.round(ft.y));
+        }
+      }
+
+      function render() {
+        const lvl = LEVELS[gameState.levelIdx];
+        drawBackground(lvl.theme);
+        drawFlagAndCastle();
+
+        for (const t of tiles) {
+          if (!t.broken) drawTile(t, lvl.theme);
+        }
+
+        drawMovingPlatforms();
+        drawCoinsAndItems();
+        drawEnemies();
+        drawPlayer();
+        drawParticlesAndTexts();
+      }
+
+      // ============================================================
+      // 10. BOYUTLANDIRMA & ANA DÖNGÜ
+      // ============================================================
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(LOGICAL_W * dpr);
+        canvas.height = Math.round(LOGICAL_H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (rect.width > 0) render();
+      }
+
+      function loop(ts) {
+        if (!gameState.lastTs) gameState.lastTs = ts;
+        const dt = Math.min(0.05, (ts - gameState.lastTs) / 1000);
+        gameState.lastTs = ts;
+
+        update(dt);
+        render();
+        gameState.rafId = requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.addEventListener('load', () => {
+        if (gameState.rafId) cancelAnimationFrame(gameState.rafId);
+        loadLevel(0, false);
+        resizeCanvas();
+        gameState.lastTs = performance.now();
+        gameState.rafId = requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
