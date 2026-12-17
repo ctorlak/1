@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Super Mario — HTML5 Platform Oyunu</title>
+  <title>New Strange Mario Bros — HTML5 Platform Oyunu</title>
   <style>
     * {
       box-sizing: border-box;
@@ -454,8 +454,8 @@
       <div class="brand">
         <div class="brand-badge">M</div>
         <div>
-          <h1>SUPER MARIO</h1>
-          <span>Klasik 2D Platform Macerası</span>
+          <h1>NEW STRANGE MARIO</h1>
+          <span>Sıra Dışı 2D Platform Macerası</span>
         </div>
       </div>
 
@@ -496,14 +496,15 @@
       <!-- Başlangıç Menüsü -->
       <div class="overlay" id="startOverlay">
         <div class="overlay-card">
-          <div class="title-logo">SUPER MARIO</div>
+          <div class="title-logo">NEW STRANGE MARIO</div>
           <p class="overlay-sub">
-            Altınları topla, <strong>?</strong> bloklarından mantar ve ateş çiçeği kazan, düşmanların üstüne zıpla ve bayrağa ulaş!
+            Klasik Mario oynanışı, tuhaf sürprizlerle! Uçan balıklardan kaç, havada süzülen etobur bitkileri aş, su içindeki ateş toplarına dikkat et ve bayrağa ulaş!
           </p>
           <div class="level-picker" id="levelPicker">
             <button type="button" class="level-chip selected" data-level="0">1-1 Yeşil Vadi</button>
             <button type="button" class="level-chip" data-level="1">1-2 Yeraltı</button>
             <button type="button" class="level-chip" data-level="2">1-3 Gökyüzü Kalesi</button>
+            <button type="button" class="level-chip" data-level="3">1-4 Su Altı Ateşi</button>
           </div>
           <div class="btn-row">
             <button type="button" class="primary-btn" id="btnStartGame">OYUNA BAŞLA</button>
@@ -720,6 +721,13 @@
         fireball() {
           this.playTone(640, 0.08, 'sawtooth', 0.07, 180);
         },
+        swim() {
+          this.playTone(210, 0.11, 'sine', 0.08, 460);
+        },
+        star() {
+          const notes = [659, 784, 988, 1319, 1046, 1319];
+          notes.forEach((n, i) => this.playTone(n, 0.06, 'square', 0.07, null, i * 0.045));
+        },
         hurt() {
           this.playTone(420, 0.12, 'sawtooth', 0.1, 140, 0);
           this.playTone(260, 0.18, 'sawtooth', 0.1, 90, 0.1);
@@ -798,14 +806,20 @@
       // 'M' mantar/çiçekli soru bloğu, 'S' sert taş blok,
       // 'C' havada altın, '[' ']' boru üst sol/sağ, '(' ')' boru gövde sol/sağ,
       // 'G' Goomba, 'K' Koopa, 'P' Piranha (boru üstü), 'F' Bayrak direği
+      // Ek Harita Kodları: 'T' Yıldız bloğu, 'P' Havada süzülen Piranha, 'W' Su içi ateş topu
       const LEVELS = [
         {
           id: '1-1',
-          name: 'Yeşil Vadi',
+          name: 'Tuhaf Vadi',
           theme: 'overworld',
           time: 300,
+          underwater: false,
+          flyingFishRate: 2.3,
+          waterZones: [
+            { x: 46 * TILE, y: 11.2 * TILE, w: 12 * TILE, h: 2.8 * TILE }
+          ],
           movingPlatforms: [
-            { x: 52 * TILE, y: 8.5 * TILE, w: 3 * TILE, h: 16, minX: 50 * TILE, maxX: 57 * TILE, vx: 85 }
+            { x: 50 * TILE, y: 8.5 * TILE, w: 3 * TILE, h: 16, minX: 47 * TILE, maxX: 57 * TILE, vx: 85 }
           ],
           map: [
             '........................................................................................................................................',
@@ -814,14 +828,14 @@
             '........................................................................................................................................',
             '...................C.C.C............................................C.C.C...............................................................',
             '.................B?BMB?B........................BBBB.............BBB?B..................................................................',
-            '.................................................................C......................................................................',
+            '...................................P.............................C.................................P....................................',
             '.................................................................................................................C.C.C..................',
-            '...........M.........?.............C.C.......................................?.....B?B..........................B?BMB...................',
+            '...........M.........?.............C.C.......................................?.....BTB..........................B?BMB...................',
             '..................................BBBB...................?....M....................................................................F....',
             '.......................[]...............[]...................[].............[].................S....SS...SSS....SSSS...............F....',
-            '..........G............().......G.......().....G....K........().....G.......()........K.......SS...SSS..SSSS...SSSSS...............F....',
-            '#######################()###############()###################()#############()###############SSS..SSSS.SSSSS..SSSSSS###############F####',
-            '########################################()###################()#############()##########################################################',
+            '..........G............().......G.......()....W....W.........().....G.......()........K.......SS...SSS..SSSS...SSSSS...............F....',
+            '#######################()###############()...................()#############()###############SSS..SSSS.SSSSS..SSSSSS###############F####',
+            '########################################()####........#######()#############()##########################################################',
           ]
         },
         {
@@ -829,8 +843,13 @@
           name: 'Yeraltı Mağarası',
           theme: 'underground',
           time: 300,
+          underwater: false,
+          flyingFishRate: 3.1,
+          waterZones: [
+            { x: 31 * TILE, y: 11.2 * TILE, w: 8 * TILE, h: 2.8 * TILE }
+          ],
           movingPlatforms: [
-            { x: 34 * TILE, y: 9 * TILE, w: 3 * TILE, h: 16, minX: 32 * TILE, maxX: 40 * TILE, vx: 95 },
+            { x: 33 * TILE, y: 9 * TILE, w: 3 * TILE, h: 16, minX: 31 * TILE, maxX: 39 * TILE, vx: 95 },
             { x: 74 * TILE, y: 7.5 * TILE, w: 3 * TILE, h: 16, minX: 72 * TILE, maxX: 81 * TILE, vx: 110 }
           ],
           map: [
@@ -840,12 +859,12 @@
             '........................................................................................................................................',
             '..................C.C.C.C..............................................C.C.C............................................................',
             '.................BBBBBBBBB....................BBB?BBB.................BBBBBBB.........................C.C.C.............................',
-            '.....................................................................................................BB?MBB.............................',
-            '........................................................................................................................................',
-            '.........?M?.....................C.C.C....................B?B...........................................................................',
+            '............................................................P........................................BB?MBB.............................',
+            '.........................P..............................................................................................................',
+            '.........?M?.....................C.C.C....................BTB...........................................................................',
             '................................BBBBBB............................................[]...............................................F....',
             '....................[]........................[]....................[]............()............S...SS...SSS...SSSS................F....',
-            '........G...........()....G..K................().....G.....K........().....G..K...()...........SS..SSS..SSSS..SSSSS................F....',
+            '........G...........()....G..K.....W..........().....G.....K........().....G..K...()...........SS..SSS..SSSS..SSSSS................F....',
             '####################()##########......########()####################()############()##########SSS.SSSS.SSSSS.SSSSSS################F####',
             '################################......##################################################################################################',
           ]
@@ -855,6 +874,9 @@
           name: 'Gökyüzü Kalesi',
           theme: 'sunset',
           time: 320,
+          underwater: false,
+          flyingFishRate: 1.9,
+          waterZones: [],
           movingPlatforms: [
             { x: 24 * TILE, y: 9 * TILE, w: 3 * TILE, h: 16, minX: 22 * TILE, maxX: 30 * TILE, vx: 105 },
             { x: 56 * TILE, y: 7.5 * TILE, w: 3 * TILE, h: 16, minX: 54 * TILE, maxX: 63 * TILE, vx: 120 },
@@ -867,7 +889,7 @@
             '........................................................................................................................................',
             '...........................................C.C.C..........................................C.C.C.........................................',
             '.......................C.C................BB?MBB.......................C.C...............BBBBBBB........................................',
-            '......................BBBB............................................BB?BB.............................................................',
+            '......................BBBB...........P................................BBTBB..........P..................................................',
             '.............................................................................................................C.C.C......................',
             '..........M?B........................................B?B....................................................B?BMB.......................',
             '...................................................................................................................................F....',
@@ -875,6 +897,37 @@
             '.......G..........()......G...K.....()..........G...K.........().........K....G.....()..............SS..SSS..SSSS..SSSSS...........F....',
             '##################()##........######()##############........##()####################()#############SSS.SSSS.SSSSS.SSSSSS###########F####',
             '######################........######################........############################################################################',
+          ]
+        },
+        {
+          id: '1-4',
+          name: 'Su Altı Ateşi',
+          theme: 'underwater',
+          time: 340,
+          underwater: true,
+          flyingFishRate: 2.0,
+          waterZones: [
+            { x: 0, y: 1.5 * TILE, w: 136 * TILE, h: 12.5 * TILE }
+          ],
+          movingPlatforms: [
+            { x: 42 * TILE, y: 8 * TILE, w: 3 * TILE, h: 16, minX: 38 * TILE, maxX: 48 * TILE, vx: 90 },
+            { x: 82 * TILE, y: 6.5 * TILE, w: 3 * TILE, h: 16, minX: 78 * TILE, maxX: 89 * TILE, vx: 105 }
+          ],
+          map: [
+            '........................................................................................................................................',
+            '........................................................................................................................................',
+            '........................................................................................................................................',
+            '..................C.C.C..................................C.C.C.....................................C.C.C................................',
+            '.................................P.............................................P........................................................',
+            '...............B?BMB?B........................W.........................BBTBB...........................W...............................',
+            '........................................................C.C.C...........................................................................',
+            '..........................W...................................................................................C.C.C.....................',
+            '........M?B.............................[].........................W..............[].........................B?BMB......................',
+            '........................................()........................................()...............................................F....',
+            '..................[]....................()..........S.S...........................()..........S...SS...SSS...SSSS..................F....',
+            '.........G........()......W.......K.....().........SS.SS.......G........W.........().........SS..SSS..SSSS..SSSSS..................F....',
+            '##################()####################()########SSS.SSS#########################()########SSS.SSSS.SSSSS.SSSSSS##################F####',
+            '########################################################################################################################################',
           ]
         }
       ];
@@ -907,7 +960,8 @@
         flagTopY: 0,
         flagBottomY: 0,
         flagSlideY: 0,
-        flagTimer: 0
+        flagTimer: 0,
+        fishSpawnTimer: 1.5
       };
 
       const keys = {
@@ -929,6 +983,8 @@
       let floatingTexts = [];
       let movingPlatforms = [];
       let coinsList = [];
+      let waterZones = [];
+      let bubbles = [];
 
       function saveHighScore() {
         if (gameState.score > highScore) {
@@ -956,6 +1012,8 @@
           jumpBuffer: 0,
           power: power,
           invulnTimer: 0,
+          starTimer: 0,
+          inWater: false,
           fireCooldown: 0,
           dead: false,
           deathTimer: 0,
@@ -983,6 +1041,9 @@
         coinsList = [];
 
         movingPlatforms = (lvl.movingPlatforms || []).map(p => ({ ...p }));
+        waterZones = (lvl.waterZones || []).map(z => ({ ...z }));
+        bubbles = [];
+        gameState.fishSpawnTimer = 1.4;
 
         const rows = lvl.map.length;
         const cols = lvl.map[0].length;
@@ -998,7 +1059,7 @@
             const x = c * TILE;
             const y = r * TILE;
 
-            if (ch === '#' || ch === 'B' || ch === '?' || ch === 'M' || ch === 'S' || ch === '[' || ch === ']' || ch === '(' || ch === ')') {
+            if (ch === '#' || ch === 'B' || ch === '?' || ch === 'M' || ch === 'T' || ch === 'S' || ch === '[' || ch === ']' || ch === '(' || ch === ')') {
               const tile = {
                 type: ch,
                 col: c,
@@ -1036,6 +1097,27 @@
                 state: 'walk', // 'walk' | 'shell' | 'slide'
                 shellTimer: 0,
                 animTimer: 0
+              });
+            } else if (ch === 'P') {
+              enemies.push({
+                type: 'piranha',
+                x, y,
+                baseY: y,
+                w: 28, h: 32,
+                vx: 0, vy: 0,
+                alive: true,
+                animTimer: Math.random() * 6
+              });
+            } else if (ch === 'W') {
+              enemies.push({
+                type: 'waterfire',
+                x, y,
+                baseX: x,
+                baseY: y,
+                w: 20, h: 20,
+                vx: 0, vy: 0,
+                alive: true,
+                animTimer: Math.random() * 6
               });
             } else if (ch === 'F') {
               if (!flagFound) {
@@ -1154,7 +1236,9 @@
         footerHigh.textContent = String(highScore);
 
         if (player) {
-          if (player.power === 2) {
+          if (player.starTimer > 0) {
+            powerBadge.textContent = `⭐ YILDIZ GÜCÜ! (${Math.ceil(player.starTimer)} sn)`;
+          } else if (player.power === 2) {
             powerBadge.textContent = '🔥 Durum: Ateş Mario (Shift/X ile ateş et)';
           } else if (player.power === 1) {
             powerBadge.textContent = '🍄 Durum: Süper Mario (Tuğlaları kırabilir)';
@@ -1415,6 +1499,20 @@
             vy: -120,
             collected: false
           });
+        } else if (tile.type === 'T' && !tile.used) {
+          tile.used = true;
+          tile.bumpVel = -160;
+          AudioEngine.powerupSpawn();
+          items.push({
+            type: 'star',
+            x: tile.x + 4,
+            y: tile.y - 26,
+            w: 24,
+            h: 24,
+            vx: 115,
+            vy: -260,
+            collected: false
+          });
         } else if (tile.type === 'B') {
           if (player.power > 0) {
             tile.broken = true;
@@ -1537,11 +1635,66 @@
           return;
         }
 
+        // Su içi kontrolü
+        player.inWater = waterZones.some(z => rectsOverlap(player, z));
+        if (player.inWater && Math.random() < dt * 4) {
+          bubbles.push({
+            x: player.x + player.w / 2 + (Math.random() - 0.5) * 10,
+            y: player.y + 4,
+            r: 2 + Math.random() * 3,
+            vy: -45 - Math.random() * 35,
+            life: 1.4
+          });
+        }
+
+        // Uçan Balık (Cheep-Cheep) doğurma
+        const lvlCfg = LEVELS[gameState.levelIdx];
+        if (lvlCfg.flyingFishRate > 0) {
+          gameState.fishSpawnTimer -= dt;
+          if (gameState.fishSpawnTimer <= 0) {
+            gameState.fishSpawnTimer = lvlCfg.flyingFishRate * (0.75 + Math.random() * 0.6);
+            const activeFish = enemies.filter(e => e.alive && e.type === 'cheep').length;
+            if (activeFish < 3 && player.x < gameState.flagX - 240) {
+              const spawnX = Math.min(gameState.flagX - 100, player.x + 180 + Math.random() * 260);
+              enemies.push({
+                type: 'cheep',
+                x: spawnX,
+                y: gameState.worldHeight + 10,
+                w: 26,
+                h: 22,
+                vx: -(115 + Math.random() * 85),
+                vy: -(640 + Math.random() * 140),
+                alive: true,
+                animTimer: 0
+              });
+            }
+          }
+        }
+
+        // Kabarcıkları güncelle
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i];
+          b.life -= dt;
+          b.y += b.vy * dt;
+          b.x += Math.sin(gameState.animTime * 6 + i) * 12 * dt;
+          if (b.life <= 0) bubbles.splice(i, 1);
+        }
+
+        // Yıldız gücü sayacı
+        if (player.starTimer > 0) {
+          player.starTimer = Math.max(0, player.starTimer - dt);
+          if (Math.random() < dt * 14) {
+            spawnSparkles(player.x + Math.random() * player.w, player.y + Math.random() * player.h, '#facc15', 1);
+          }
+          if (player.starTimer === 0) updateHUD();
+        }
+
         // Oyuncu hareketi
         const running = keys.fire;
-        const maxSpeed = running ? 310 : 215;
-        const accel = player.onGround ? 1550 : 950;
-        const friction = player.onGround ? 1350 : 220;
+        const speedScale = player.inWater ? 0.72 : (player.starTimer > 0 ? 1.18 : 1);
+        const maxSpeed = (running ? 310 : 215) * speedScale;
+        const accel = (player.onGround ? 1550 : 950) * (player.inWater ? 0.65 : 1);
+        const friction = player.onGround ? 1350 : (player.inWater ? 340 : 220);
 
         if (keys.left && !keys.right) {
           player.vx -= accel * dt;
@@ -1570,7 +1723,14 @@
           player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
         }
 
-        if (player.jumpBuffer > 0 && player.coyoteTimer > 0) {
+        if (player.inWater && player.jumpBuffer > 0) {
+          // Su içinde serbest yüzme hamlesi
+          player.vy = -265;
+          player.onGround = false;
+          player.jumpBuffer = 0;
+          player.onPlatform = null;
+          AudioEngine.swim();
+        } else if (player.jumpBuffer > 0 && player.coyoteTimer > 0) {
           player.vy = running && Math.abs(player.vx) > 220 ? -620 : -575;
           player.onGround = false;
           player.coyoteTimer = 0;
@@ -1580,7 +1740,7 @@
         }
 
         // Değişken zıplama yüksekliği
-        if (!keys.jump && player.vy < -220) {
+        if (!player.inWater && !keys.jump && player.vy < -220) {
           player.vy *= 0.86;
         }
 
@@ -1635,7 +1795,9 @@
         }
 
         // Dikey hareket ve çarpışma
-        player.vy = Math.min(MAX_FALL, player.vy + GRAVITY * dt);
+        const effGravity = player.inWater ? GRAVITY * 0.28 : GRAVITY;
+        const effMaxFall = player.inWater ? 210 : MAX_FALL;
+        player.vy = Math.min(effMaxFall, player.vy + effGravity * dt);
         const prevBottom = player.y + player.h;
         player.y += player.vy * dt;
         player.onGround = false;
@@ -1698,10 +1860,10 @@
           }
         }
 
-        // Güçlendiriciler (Mantar & Ateş Çiçeği)
+        // Güçlendiriciler (Mantar, Ateş Çiçeği & Yıldız)
         for (const it of items) {
           if (it.collected) continue;
-          if (it.type === 'mushroom') {
+          if (it.type === 'mushroom' || it.type === 'star') {
             it.x += it.vx * dt;
             for (const t of getSolidTilesAround(it)) {
               if (rectsOverlap(it, t)) {
@@ -1714,7 +1876,7 @@
             for (const t of getSolidTilesAround(it)) {
               if (rectsOverlap(it, t) && it.vy > 0) {
                 it.y = t.y - it.h;
-                it.vy = 0;
+                it.vy = it.type === 'star' ? -380 : 0;
               }
             }
           }
@@ -1722,7 +1884,11 @@
           if (rectsOverlap(player, it)) {
             it.collected = true;
             AudioEngine.powerupCollect();
-            if (it.type === 'mushroom') {
+            if (it.type === 'star') {
+              player.starTimer = 8.5;
+              AudioEngine.star();
+              addScore(1000, it.x, it.y, 'YILDIZ!');
+            } else if (it.type === 'mushroom') {
               if (player.power === 0) {
                 const oldBottom = player.y + player.h;
                 player.power = 1;
@@ -1793,41 +1959,57 @@
           if (Math.abs(en.x - player.x) > LOGICAL_W * 1.15) continue;
 
           en.animTimer += dt;
-          if (en.type === 'koopa' && en.state === 'shell') {
-            en.shellTimer -= dt;
-            if (en.shellTimer <= 0) {
-              en.state = 'walk';
-              en.vx = -62;
-            }
-          }
 
-          // Yatay hareket
-          en.x += en.vx * dt;
-          for (const t of getSolidTilesAround(en)) {
-            if (rectsOverlap(en, t)) {
-              if (en.vx > 0) {
-                en.x = t.x - en.w;
-                en.vx = -Math.abs(en.vx);
-              } else if (en.vx < 0) {
-                en.x = t.x + t.w;
-                en.vx = Math.abs(en.vx);
+          if (en.type === 'cheep') {
+            en.x += en.vx * dt;
+            en.vy += GRAVITY * 0.52 * dt;
+            en.y += en.vy * dt;
+            if (en.y > gameState.worldHeight + 90) {
+              en.alive = false;
+              continue;
+            }
+          } else if (en.type === 'piranha') {
+            en.y = en.baseY + Math.sin(en.animTimer * 2.4) * 38;
+          } else if (en.type === 'waterfire') {
+            en.x = en.baseX + Math.cos(en.animTimer * 2.2) * 44;
+            en.y = en.baseY + Math.sin(en.animTimer * 3.4) * 26;
+          } else {
+            if (en.type === 'koopa' && en.state === 'shell') {
+              en.shellTimer -= dt;
+              if (en.shellTimer <= 0) {
+                en.state = 'walk';
+                en.vx = -62;
               }
             }
-          }
 
-          // Dikey hareket
-          en.vy = Math.min(MAX_FALL, en.vy + GRAVITY * dt);
-          en.y += en.vy * dt;
-          for (const t of getSolidTilesAround(en)) {
-            if (rectsOverlap(en, t) && en.vy > 0) {
-              en.y = t.y - en.h;
-              en.vy = 0;
+            // Yatay hareket
+            en.x += en.vx * dt;
+            for (const t of getSolidTilesAround(en)) {
+              if (rectsOverlap(en, t)) {
+                if (en.vx > 0) {
+                  en.x = t.x - en.w;
+                  en.vx = -Math.abs(en.vx);
+                } else if (en.vx < 0) {
+                  en.x = t.x + t.w;
+                  en.vx = Math.abs(en.vx);
+                }
+              }
             }
-          }
 
-          if (en.y > gameState.worldHeight + 60) {
-            en.alive = false;
-            continue;
+            // Dikey hareket
+            en.vy = Math.min(MAX_FALL, en.vy + GRAVITY * dt);
+            en.y += en.vy * dt;
+            for (const t of getSolidTilesAround(en)) {
+              if (rectsOverlap(en, t) && en.vy > 0) {
+                en.y = t.y - en.h;
+                en.vy = 0;
+              }
+            }
+
+            if (en.y > gameState.worldHeight + 60) {
+              en.alive = false;
+              continue;
+            }
           }
 
           // Kayan Koopa kabuğu diğer düşmanları devirir
@@ -1844,7 +2026,15 @@
 
           // Oyuncu ile çarpışma
           if (rectsOverlap(player, en)) {
-            const stomping = player.vy > 0 && (player.y + player.h - player.vy * dt) <= en.y + en.h * 0.55;
+            if (player.starTimer > 0) {
+              en.alive = false;
+              AudioEngine.stomp();
+              spawnSparkles(en.x + en.w / 2, en.y + en.h / 2, '#facc15', 8);
+              addScore(300, en.x, en.y);
+              continue;
+            }
+            const canStomp = en.type === 'goomba' || en.type === 'koopa' || en.type === 'cheep';
+            const stomping = canStomp && player.vy > 0 && (player.y + player.h - player.vy * dt) <= en.y + en.h * 0.58;
             if (stomping) {
               player.vy = -380;
               AudioEngine.stomp();
@@ -1853,6 +2043,10 @@
                 en.squishTimer = 0.45;
                 en.vx = 0;
                 addScore(100, en.x, en.y);
+              } else if (en.type === 'cheep') {
+                en.alive = false;
+                spawnSparkles(en.x + en.w / 2, en.y + en.h / 2, '#fb923c', 7);
+                addScore(200, en.x, en.y);
               } else if (en.type === 'koopa') {
                 if (en.state === 'walk') {
                   en.state = 'shell';
@@ -1934,6 +2128,13 @@
         } else if (theme === 'underground') {
           ctx.fillStyle = '#091124';
           ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+        } else if (theme === 'underwater') {
+          const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+          grad.addColorStop(0, '#0369a1');
+          grad.addColorStop(0.5, '#0c4a6e');
+          grad.addColorStop(1, '#082f49');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
         } else {
           const grad = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
           grad.addColorStop(0, '#312e81');
@@ -1945,7 +2146,7 @@
 
         const cam = gameState.cameraX;
 
-        if (theme !== 'underground') {
+        if (theme !== 'underground' && theme !== 'underwater') {
           // Uzak tepeler (parallax)
           ctx.fillStyle = theme === 'overworld' ? '#22a046' : '#7c2d12';
           for (let i = -1; i < 12; i++) {
@@ -2021,7 +2222,7 @@
           ctx.fillStyle = 'rgba(255,255,255,0.22)';
           ctx.fillRect(x + 2, y + 2, 11, 3);
           ctx.fillRect(x + 18, y + 2, 11, 3);
-        } else if (t.type === '?' || t.type === 'M') {
+        } else if (t.type === '?' || t.type === 'M' || t.type === 'T') {
           if (t.used) {
             ctx.fillStyle = '#78716c';
             ctx.fillRect(x, y, TILE, TILE);
@@ -2140,9 +2341,12 @@
         const isBig = player.power > 0;
         const isFire = player.power === 2;
 
-        const hatColor = isFire ? '#f8fafc' : '#ef4444';
-        const shirtColor = isFire ? '#ef4444' : '#ef4444';
-        const overallColor = isFire ? '#dc2626' : '#2563eb';
+        const starFlash = player.starTimer > 0;
+        const rainbow = ['#ef4444', '#facc15', '#22c55e', '#38bdf8', '#c084fc'];
+        const rCol = rainbow[Math.floor(gameState.animTime * 16) % rainbow.length];
+        const hatColor = starFlash ? rCol : (isFire ? '#f8fafc' : '#ef4444');
+        const shirtColor = starFlash ? '#fef08a' : '#ef4444';
+        const overallColor = starFlash ? rainbow[(Math.floor(gameState.animTime * 16) + 2) % rainbow.length] : (isFire ? '#dc2626' : '#2563eb');
         const skinColor = '#fed7aa';
 
         ctx.save();
@@ -2257,6 +2461,81 @@
               ctx.fillRect(x + 5 + step, y + 30, 7, 6);
               ctx.fillRect(x + 16 - step, y + 30, 7, 6);
             }
+          } else if (en.type === 'cheep') {
+            // Uçan Balık (Cheep-Cheep)
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.ellipse(x + 13, y + 11, 12, 9, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Yüzgeç (kanat çırpma)
+            const flap = Math.sin(en.animTimer * 18) * 4;
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.ellipse(x + 15, y + 10 + flap, 6, 4, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+            // Kuyruk
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.moveTo(x + 23, y + 11);
+            ctx.lineTo(x + 30, y + 5);
+            ctx.lineTo(x + 30, y + 17);
+            ctx.closePath();
+            ctx.fill();
+            // Göz & dudak
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x + 5, y + 6, 5, 5);
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(x + 6, y + 7, 2, 3);
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(x - 1, y + 12, 4, 4);
+          } else if (en.type === 'piranha') {
+            // Havada süzülen Etobur Bitki (Floating Piranha)
+            const chomp = Math.sin(en.animTimer * 10) > 0;
+            // Kök / yapraklar
+            ctx.fillStyle = '#16a34a';
+            ctx.fillRect(x + 11, y + 18, 6, 14);
+            ctx.beginPath();
+            ctx.ellipse(x + 6, y + 25, 6, 3, -0.4, 0, Math.PI * 2);
+            ctx.ellipse(x + 22, y + 25, 6, 3, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+            // Kırmızı benekli kafa
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.arc(x + 14, y + 11, 11, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x + 6, y + 9, 3, 3);
+            ctx.fillRect(x + 19, y + 9, 3, 3);
+            // Ağız ve dişler
+            ctx.fillStyle = '#0f172a';
+            if (chomp) {
+              ctx.beginPath();
+              ctx.moveTo(x + 14, y + 11);
+              ctx.lineTo(x + 4, y + 2);
+              ctx.lineTo(x + 24, y + 2);
+              ctx.closePath();
+              ctx.fill();
+              ctx.fillStyle = '#fff';
+              ctx.fillRect(x + 8, y + 2, 3, 3);
+              ctx.fillRect(x + 17, y + 2, 3, 3);
+            } else {
+              ctx.fillRect(x + 7, y + 2, 14, 3);
+            }
+          } else if (en.type === 'waterfire') {
+            // Su içinde yaşayan ateş topu
+            const pulse = 9 + Math.sin(en.animTimer * 16) * 2;
+            ctx.fillStyle = 'rgba(249, 115, 22, 0.45)';
+            ctx.beginPath();
+            ctx.arc(x + 10, y + 10, pulse + 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(x + 10, y + 10, pulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath();
+            ctx.arc(x + 10, y + 10, 4, 0, Math.PI * 2);
+            ctx.fill();
           }
         }
       }
@@ -2296,6 +2575,23 @@
             ctx.fill();
             ctx.fillStyle = '#fef3c7';
             ctx.fillRect(x + 6, y + 12, 12, 12);
+          } else if (it.type === 'star') {
+            // Yıldız (Starman)
+            const sx = x + 12;
+            const sy = y + 12;
+            ctx.fillStyle = Math.floor(gameState.animTime * 12) % 2 === 0 ? '#facc15' : '#fef08a';
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+              const a1 = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+              const a2 = a1 + Math.PI / 5;
+              ctx.lineTo(sx + Math.cos(a1) * 12, sy + Math.sin(a1) * 12);
+              ctx.lineTo(sx + Math.cos(a2) * 5, sy + Math.sin(a2) * 5);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(sx - 3, sy - 2, 2, 4);
+            ctx.fillRect(sx + 1, sy - 2, 2, 4);
           } else {
             // Ateş Çiçeği
             ctx.fillStyle = '#22c55e';
@@ -2353,6 +2649,28 @@
         }
       }
 
+      function drawWaterAndBubbles() {
+        for (const z of waterZones) {
+          const x = Math.round(z.x - gameState.cameraX);
+          if (x + z.w < 0 || x > LOGICAL_W) continue;
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.32)';
+          ctx.fillRect(x, z.y, z.w, z.h);
+          // Dalgalı üst yüzey
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.6)';
+          for (let wx = 0; wx < z.w; wx += 16) {
+            const wy = Math.sin(gameState.animTime * 5 + wx * 0.1) * 2;
+            ctx.fillRect(x + wx, z.y + wy, 14, 4);
+          }
+        }
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.75)';
+        ctx.lineWidth = 1.5;
+        for (const b of bubbles) {
+          ctx.beginPath();
+          ctx.arc(Math.round(b.x - gameState.cameraX), Math.round(b.y), b.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
       function render() {
         const lvl = LEVELS[gameState.levelIdx];
         drawBackground(lvl.theme);
@@ -2366,6 +2684,7 @@
         drawCoinsAndItems();
         drawEnemies();
         drawPlayer();
+        drawWaterAndBubbles();
         drawParticlesAndTexts();
       }
 
